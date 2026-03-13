@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幸运大转盘</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(circle at 20% 80%, rgba(255, 107, 107, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(78, 205, 196, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(255, 195, 113, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .title {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 195, 113, 0.5);
+            margin-bottom: 10px;
+            letter-spacing: 4px;
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.95rem;
+            margin-bottom: 30px;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 340px;
+            height: 340px;
+            margin-bottom: 30px;
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 8px solid #ffd700;
+            box-shadow:
+                0 0 30px rgba(255, 215, 0, 0.4),
+                inset 0 0 20px rgba(0, 0, 0, 0.2);
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            overflow: hidden;
+        }
+
+        .wheel-bg {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .prize {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform-origin: 0 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 40px solid #fff;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+            z-index: 10;
+        }
+
+        .center-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+            border: 4px solid #fff;
+            box-shadow:
+                0 4px 15px rgba(255, 107, 107, 0.5),
+                inset 0 2px 10px rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            z-index: 5;
+        }
+
+        .center-btn:hover:not(:disabled) {
+            transform: translate(-50%, -50%) scale(1.05);
+            box-shadow: 0 6px 25px rgba(255, 107, 107, 0.6);
+        }
+
+        .center-btn:disabled {
+            background: linear-gradient(145deg, #999, #777);
+            cursor: not-allowed;
+        }
+
+        .info-section {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .chances {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 12px 20px;
+            border-radius: 25px;
+            color: #fff;
+            font-size: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .chances span {
+            color: #ffd700;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 12px 20px;
+            border-radius: 25px;
+            color: #fff;
+            font-size: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .action-btn.setting-btn {
+            background: linear-gradient(145deg, #4ecdc4, #45b7d1);
+            border: none;
+        }
+
+        .action-btn.setting-btn:hover {
+            box-shadow: 0 4px 15px rgba(78, 205, 196, 0.4);
+        }
+
+        .record-section {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .record-title {
+            color: #ffd700;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .record-title::before {
+            content: '🎁';
+        }
+
+        .record-list {
+            min-height: 60px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .record-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+        }
+
+        .record-item:last-child {
+            border-bottom: none;
+        }
+
+        .record-item .prize-name {
+            color: #4ecdc4;
+            font-weight: 500;
+        }
+
+        .no-record {
+            color: rgba(255, 255, 255, 0.5);
+            text-align: center;
+            padding: 20px;
+            font-size: 14px;
+        }
+
+        /* 弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+            padding: 20px;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: scaleIn 0.3s ease;
+            max-width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #ffd700;
+            margin-bottom: 20px;
+        }
+
+        .modal-prize {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 20px;
+        }
+
+        .modal-btn {
+            background: linear-gradient(145deg, #4ecdc4, #45b7d1);
+            border: none;
+            padding: 12px 40px;
+            border-radius: 25px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .modal-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(78, 205, 196, 0.4);
+        }
+
+        .modal-btn.secondary {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* 设置表单 */
+        .setting-form {
+            text-align: left;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #fff;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-group input[type="number"],
+        .form-group input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 15px;
+            font-family: inherit;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #4ecdc4;
+        }
+
+        .prize-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .prize-input-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .prize-input-row input {
+            flex: 1;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .color-preview {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            flex-shrink: 0;
+        }
+
+        .remove-prize-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 107, 107, 0.8);
+            color: #fff;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .add-prize-btn {
+            background: rgba(78, 205, 196, 0.3);
+            border: 2px dashed rgba(78, 205, 196, 0.5);
+            color: #4ecdc4;
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .add-prize-btn:hover {
+            background: rgba(78, 205, 196, 0.2);
+        }
+
+        .form-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        /* 规则弹窗 */
+        .rules-content {
+            text-align: left;
+            color: rgba(255, 255, 255, 0.9);
+            line-height: 1.8;
+        }
+
+        .rules-content h3 {
+            color: #ffd700;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .rules-content ul {
+            padding-left: 20px;
+        }
+
+        .rules-content li {
+            margin-bottom: 8px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 400px) {
+            .wheel-container {
+                width: 280px;
+                height: 280px;
+            }
+            .title {
+                font-size: 1.8rem;
+            }
+            .center-btn {
+                width: 65px;
+                height: 65px;
+                font-size: 14px;
+            }
+            .info-section {
+                flex-direction: column;
+            }
+            .btn-group {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">幸运大转盘</h1>
+        <p class="subtitle">转出好运，惊喜连连</p>
+
+        <div class="wheel-container">
+            <div class="wheel" id="wheel">
+                <div class="wheel-bg" id="wheelBg"></div>
+            </div>
+            <div class="pointer"></div>
+            <button class="center-btn" id="spinBtn">立即<br>抽奖</button>
+        </div>
+
+        <div class="info-section">
+            <div class="chances">剩余次数: <span id="chances">3</span> 次</div>
+            <div class="btn-group">
+                <button class="action-btn" id="rulesBtn">活动规则</button>
+                <button class="action-btn setting-btn" id="settingBtn">⚙️ 设置</button>
+            </div>
+        </div>
+
+        <div class="record-section">
+            <div class="record-title">中奖记录</div>
+            <div class="record-list" id="recordList">
+                <div class="no-record">暂无中奖记录</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 中奖弹窗 -->
+    <div class="modal" id="prizeModal">
+        <div class="modal-content">
+            <div class="modal-title">恭喜获得</div>
+            <div class="modal-prize" id="modalPrize">100元</div>
+            <button class="modal-btn" id="closePrizeModal">确定</button>
+        </div>
+    </div>
+
+    <!-- 规则弹窗 -->
+    <div class="modal" id="rulesModal">
+        <div class="modal-content">
+            <div class="rules-content">
+                <h3>活动规则</h3>
+                <ul>
+                    <li>每个用户每天有 <span id="ruleChances">3</span> 次抽奖机会</li>
+                    <li>中奖后可在有效期内使用优惠券</li>
+                    <li>本活动最终解释权归商家所有</li>
+                    <li>如有疑问请联系客服</li>
+                </ul>
+            </div>
+            <button class="modal-btn secondary" id="closeRulesModal">知道了</button>
+        </div>
+    </div>
+
+    <!-- 设置弹窗 -->
+    <div class="modal" id="settingModal">
+        <div class="modal-content">
+            <div class="modal-title">⚙️ 转盘设置</div>
+            <div class="setting-form">
+                <div class="form-group">
+                    <label>转盘标题</label>
+                    <input type="text" id="settingTitle" value="幸运大转盘" placeholder="输入标题">
+                </div>
+                <div class="form-group">
+                    <label>抽奖次数</label>
+                    <input type="number" id="settingChances" min="1" max="100" value="3">
+                </div>
+                <div class="form-group">
+                    <label>奖项数量 (2-12个)</label>
+                    <input type="number" id="prizeCount" min="2" max="12" value="8">
+                </div>
+                <div class="form-group">
+                    <label>奖项名称</label>
+                    <div class="prize-inputs" id="prizeInputs"></div>
+                    <button class="add-prize-btn" id="addPrizeBtn" style="margin-top: 10px; width: 100%; display: none;">+ 添加奖项</button>
+                </div>
+                <div class="form-buttons" style="flex-wrap: wrap;">
+                    <button class="modal-btn secondary" id="cancelSetting">取消</button>
+                    <button class="modal-btn" id="saveSetting">保存设置</button>
+                    <button class="modal-btn" id="generateLink" style="background: linear-gradient(145deg, #f7dc6f, #f39c12); width: 100%; margin-top: 10px;">📤 生成分享链接</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 分享链接弹窗 -->
+    <div class="modal" id="shareModal">
+        <div class="modal-content">
+            <div class="modal-title">📤 分享链接</div>
+            <p style="color: rgba(255,255,255,0.8); margin-bottom: 15px; text-align: left;">
+                复制以下链接发送给朋友，他们打开后可以看到和你一样的转盘：
+            </p>
+            <textarea id="shareLink" readonly style="width: 100%; height: 100px; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: #fff; font-size: 14px; resize: none; margin-bottom: 15px;"></textarea>
+            <button class="modal-btn" id="copyLink">📋 复制链接</button>
+            <button class="modal-btn secondary" id="closeShareModal" style="margin-left: 5px;">关闭</button>
+        </div>
+    </div>
+
+    <script>
+        // 默认配置
+        const defaultConfig = {
+            title: '幸运大转盘',
+            chances: 3,
+            prizes: [
+                { name: '100元', color: '#ff6b6b' },
+                { name: '50元', color: '#4ecdc4' },
+                { name: '20元', color: '#45b7d1' },
+                { name: '30元', color: '#96ceb4' },
+                { name: '200元', color: '#ffeaa7' },
+                { name: '10元', color: '#dda0dd' },
+                { name: '80元', color: '#98d8c8' },
+                { name: '5元', color: '#f7dc6f' }
+            ]
+        };
+
+        // 预定义颜色
+        const colors = [
+            '#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4',
+            '#ffeaa7', '#dda0dd', '#98d8c8', '#f7dc6f',
+            '#ff8c94', '#a8e6cf', '#dcedc1', '#ffd3b6'
+        ];
+
+        // 从 URL 参数加载配置
+        function loadConfigFromURL() {
+            const params = new URLSearchParams(window.location.search);
+            const configParam = params.get('config');
+            if (configParam) {
+                try {
+                    const decoded = JSON.parse(atob(configParam));
+                    // 保存到 localStorage
+                    localStorage.setItem('wheelConfig', JSON.stringify(decoded));
+                    // 清除 URL 参数（让 URL 看起来干净）
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                    return decoded;
+                } catch (e) {
+                    console.error('加载配置失败:', e);
+                }
+            }
+            return null;
+        }
+
+        // 检查是否有 URL 配置
+        const urlConfig = loadConfigFromURL();
+
+        // 状态
+        let config = urlConfig || JSON.parse(localStorage.getItem('wheelConfig')) || defaultConfig;
+        let chances = parseInt(localStorage.getItem('chances')) || config.chances;
+        let records = JSON.parse(localStorage.getItem('records') || '[]');
+        let isSpinning = false;
+        let currentRotation = 0;
+
+        // DOM 元素
+        const wheel = document.getElementById('wheel');
+        const wheelBg = document.getElementById('wheelBg');
+        const spinBtn = document.getElementById('spinBtn');
+        const chancesEl = document.getElementById('chances');
+        const recordList = document.getElementById('recordList');
+        const prizeModal = document.getElementById('prizeModal');
+        const rulesModal = document.getElementById('rulesModal');
+        const settingModal = document.getElementById('settingModal');
+        const modalPrize = document.getElementById('modalPrize');
+        const prizeInputs = document.getElementById('prizeInputs');
+
+        // 渲染转盘
+        function renderWheel() {
+            const sectorAngle = 360 / config.prizes.length;
+
+            // 生成 conic-gradient
+            let gradientParts = [];
+            config.prizes.forEach((prize, i) => {
+                const startAngle = i * sectorAngle;
+                const endAngle = (i + 1) * sectorAngle;
+                gradientParts.push(`${prize.color} ${startAngle}deg ${endAngle}deg`);
+            });
+            wheelBg.style.background = `conic-gradient(${gradientParts.join(', ')})`;
+
+            // 清除旧的奖项文字
+            wheelBg.querySelectorAll('.prize').forEach(el => el.remove());
+
+            // 添加奖项文字
+            config.prizes.forEach((prize, i) => {
+                const el = document.createElement('div');
+                el.className = 'prize';
+                el.textContent = prize.name;
+                const centerAngle = i * sectorAngle + sectorAngle / 2;
+                // 旋转到中心位置，然后向外偏移
+                el.style.transform = `rotate(${centerAngle}deg) translateY(-110px)`;
+                el.style.color = isLightColor(prize.color) ? '#333' : '#fff';
+                wheelBg.appendChild(el);
+            });
+        }
+
+        // 判断颜色是否明亮
+        function isLightColor(hex) {
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+            return brightness > 150;
+        }
+
+        // 更新显示
+        function updateDisplay() {
+            chancesEl.textContent = chances;
+            document.getElementById('ruleChances').textContent = config.chances;
+            localStorage.setItem('chances', chances);
+
+            if (records.length === 0) {
+                recordList.innerHTML = '<div class="no-record">暂无中奖记录</div>';
+            } else {
+                recordList.innerHTML = records.map(r => `
+                    <div class="record-item">
+                        <span>${r.time}</span>
+                        <span class="prize-name">${r.prize}</span>
+                    </div>
+                `).reverse().join('');
+            }
+        }
+
+        // 抽奖
+        function spin() {
+            if (isSpinning || chances <= 0) return;
+
+            isSpinning = true;
+            spinBtn.disabled = true;
+            chances--;
+            updateDisplay();
+
+            const sectorAngle = 360 / config.prizes.length;
+
+            // 随机选择奖项
+            const prizeIndex = Math.floor(Math.random() * config.prizes.length);
+            const prize = config.prizes[prizeIndex];
+
+            // 计算旋转角度
+            // 指针在顶部(0度)，顺时针旋转
+            // 要让第 prizeIndex 个奖项到达指针位置，需要旋转到该扇区的中心
+            const targetCenter = prizeIndex * sectorAngle + sectorAngle / 2;
+            // 旋转5圈 + (360 - targetCenter) 让指针指向目标扇区中心
+            const baseRotations = 5 * 360;
+            // 加上随机偏移，让它落在扇区内的任意位置
+            const randomOffset = (Math.random() - 0.5) * sectorAngle * 0.8;
+            const totalRotation = baseRotations + (360 - targetCenter) + randomOffset;
+
+            // 保存总旋转角度（相对值）
+            const previousRotation = currentRotation;
+            currentRotation += totalRotation;
+
+            // 应用旋转
+            wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+            // 动画结束后显示结果
+            setTimeout(() => {
+                // 记录中奖
+                const now = new Date();
+                const timeStr = `${now.getMonth() + 1}-${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+                records.push({ prize: prize.name, time: timeStr });
+                localStorage.setItem('records', JSON.stringify(records));
+
+                // 显示弹窗
+                modalPrize.textContent = prize.name;
+                prizeModal.classList.add('show');
+
+                isSpinning = false;
+                spinBtn.disabled = chances <= 0;
+                updateDisplay();
+            }, 4000);
+        }
+
+        // 设置相关
+        function openSetting() {
+            document.getElementById('settingTitle').value = config.title || '幸运大转盘';
+            document.getElementById('settingChances').value = config.chances;
+            document.getElementById('prizeCount').value = config.prizes.length;
+            renderPrizeInputs();
+            settingModal.classList.add('show');
+        }
+
+        function renderPrizeInputs() {
+            const count = parseInt(document.getElementById('prizeCount').value) || 2;
+            prizeInputs.innerHTML = '';
+
+            for (let i = 0; i < count; i++) {
+                const prize = config.prizes[i] || { name: `奖品${i + 1}`, color: colors[i % colors.length] };
+                const row = document.createElement('div');
+                row.className = 'prize-input-row';
+                row.innerHTML = `
+                    <input type="text" value="${prize.name}" placeholder="奖项名称" data-index="${i}">
+                    <input type="color" class="color-preview" value="${prize.color}" data-index="${i}">
+                    ${count > 2 ? `<button class="remove-prize-btn" data-index="${i}">×</button>` : ''}
+                `;
+                prizeInputs.appendChild(row);
+            }
+
+            // 绑定事件
+            prizeInputs.querySelectorAll('.remove-prize-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const count = parseInt(document.getElementById('prizeCount').value);
+                    if (count > 2) {
+                        document.getElementById('prizeCount').value = count - 1;
+                        renderPrizeInputs();
+                    }
+                });
+            });
+        }
+
+        function saveSetting() {
+            const newTitle = document.getElementById('settingTitle').value || '幸运大转盘';
+            const newChances = parseInt(document.getElementById('settingChances').value) || 3;
+            const prizeCount = parseInt(document.getElementById('prizeCount').value) || 2;
+
+            // 收集奖项数据
+            const newPrizes = [];
+            const inputs = prizeInputs.querySelectorAll('.prize-input-row');
+            inputs.forEach((row, i) => {
+                const name = row.querySelector('input[type="text"]').value || `奖品${i + 1}`;
+                const color = row.querySelector('input[type="color"]').value;
+                newPrizes.push({ name, color });
+            });
+
+            // 更新配置
+            config = {
+                title: newTitle,
+                chances: newChances,
+                prizes: newPrizes
+            };
+
+            // 保存到 localStorage
+            localStorage.setItem('wheelConfig', JSON.stringify(config));
+
+            // 重置抽奖次数
+            chances = newChances;
+            localStorage.setItem('chances', chances);
+
+            // 清除中奖记录（因为奖项变了）
+            records = [];
+            localStorage.setItem('records', JSON.stringify(records));
+
+            // 重新渲染转盘
+            // 更新标题
+            document.querySelector('.title').textContent = newTitle;
+            currentRotation = 0;
+            wheel.style.transform = 'rotate(0deg)';
+            renderWheel();
+            updateDisplay();
+
+            settingModal.classList.remove('show');
+        }
+
+        // 事件绑定
+        spinBtn.addEventListener('click', spin);
+
+        document.getElementById('closePrizeModal').addEventListener('click', () => {
+            prizeModal.classList.remove('show');
+        });
+
+        document.getElementById('rulesBtn').addEventListener('click', () => {
+            rulesModal.classList.add('show');
+        });
+
+        document.getElementById('closeRulesModal').addEventListener('click', () => {
+            rulesModal.classList.remove('show');
+        });
+
+        document.getElementById('settingBtn').addEventListener('click', openSetting);
+
+        document.getElementById('prizeCount').addEventListener('change', renderPrizeInputs);
+
+        document.getElementById('cancelSetting').addEventListener('click', () => {
+            settingModal.classList.remove('show');
+        });
+
+        document.getElementById('saveSetting').addEventListener('click', saveSetting);
+
+        // 生成分享链接
+        document.getElementById('generateLink').addEventListener('click', () => {
+            // 从表单获取当前配置
+            const newTitle = document.getElementById('settingTitle').value || '幸运大转盘';
+            const newChances = parseInt(document.getElementById('settingChances').value) || 3;
+            const newPrizes = [];
+            const inputs = prizeInputs.querySelectorAll('.prize-input-row');
+            inputs.forEach((row, i) => {
+                const name = row.querySelector('input[type="text"]').value || `奖品${i + 1}`;
+                const color = row.querySelector('input[type="color"]').value;
+                newPrizes.push({ name, color });
+            });
+
+            const shareConfig = {
+                title: newTitle,
+                chances: newChances,
+                prizes: newPrizes
+            };
+
+            // 编码成 base64
+            const encoded = btoa(JSON.stringify(shareConfig));
+            const shareUrl = window.location.origin + window.location.pathname + '?config=' + encoded;
+
+            // 显示链接
+            document.getElementById('shareLink').value = shareUrl;
+            settingModal.classList.remove('show');
+            document.getElementById('shareModal').classList.add('show');
+        });
+
+        // 复制链接
+        document.getElementById('copyLink').addEventListener('click', () => {
+            const shareLink = document.getElementById('shareLink');
+            shareLink.select();
+            document.execCommand('copy');
+            document.getElementById('copyLink').textContent = '✓ 已复制!';
+            setTimeout(() => {
+                document.getElementById('copyLink').textContent = '📋 复制链接';
+            }, 2000);
+        });
+
+        // 关闭分享弹窗
+        document.getElementById('closeShareModal').addEventListener('click', () => {
+            document.getElementById('shareModal').classList.remove('show');
+        });
+
+        // 点击遮罩关闭弹窗
+        [prizeModal, rulesModal, settingModal, document.getElementById('shareModal')].forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('show');
+                }
+            });
+        });
+
+        // 初始化
+        // 设置标题
+        document.querySelector('.title').textContent = config.title || '幸运大转盘';
+        renderWheel();
+        updateDisplay();
+    </script>
+</body>
+</html>
